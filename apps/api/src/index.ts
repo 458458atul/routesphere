@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import dotenv from 'dotenv';
 import { Pool } from 'pg';
+import { authRoutes } from './modules/auth/auth.routes';
 
 dotenv.config();
 
@@ -14,11 +15,12 @@ app.use(helmet());
 app.use(cors());
 app.use(express.json());
 
-// Database Connection (using port 5435 as defined in docker-compose)
+// Database Connection
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL || 'postgresql://admin:adminpassword@localhost:5435/routesphere',
 });
 
+// Health Check
 app.get('/health', async (req: Request, res: Response) => {
   try {
     const dbRes = await pool.query('SELECT NOW()');
@@ -31,6 +33,9 @@ app.get('/health', async (req: Request, res: Response) => {
     res.status(500).json({ status: 'Error', database: 'Disconnected' });
   }
 });
+
+// Routes
+app.use('/api/auth', authRoutes(pool));
 
 app.listen(port, () => {
   console.log(`🚀 API Server running on port ${port}`);
