@@ -49,6 +49,16 @@ export default function LoginPage() {
           Login
         </button>
       </form>
+        <button type="submit" className="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700">
+          Login
+        </button>
+
+        {/* Ye naya link add karo */}
+        <p className="mt-4 text-center text-sm text-gray-600">
+          Don't have an account? <a href="/register" className="text-blue-500 hover:underline">Register here</a>
+        </p>
+
+      </form>
     </div>
   );
 }
