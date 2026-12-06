@@ -2,6 +2,7 @@
 import { useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
+import Link from "next/link"; // Register link ke liye
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -11,8 +12,12 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Live API URL (Render) ya local fallback
+    const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4100";
+
     try {
-      const res = await axios.post("http://localhost:4100/api/auth/login", { email, password });
+      const res = await axios.post(`${API_URL}/api/auth/login`, { email, password });
       const { token, user } = res.data.data;
       
       localStorage.setItem("token", token);
@@ -23,7 +28,7 @@ export default function LoginPage() {
       else router.push("/dispatcher"); 
       
     } catch (err: any) {
-      setError(err.response?.data?.error || "Login failed");
+      setError(err.response?.data?.error || "Login failed. Check your credentials.");
     }
   };
 
@@ -48,16 +53,11 @@ export default function LoginPage() {
         <button type="submit" className="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700">
           Login
         </button>
-      </form>
-        <button type="submit" className="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700">
-          Login
-        </button>
 
-        {/* Ye naya link add karo */}
+        {/* Register Link Yahan Add Kiya Gaya Hai */}
         <p className="mt-4 text-center text-sm text-gray-600">
-          Don't have an account? <a href="/register" className="text-blue-500 hover:underline">Register here</a>
+          Don't have an account? <Link href="/register" className="text-blue-500 hover:underline">Register here</Link>
         </p>
-
       </form>
     </div>
   );
