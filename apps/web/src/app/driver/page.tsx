@@ -7,12 +7,13 @@ export default function DriverDashboard() {
   const [shipments, setShipments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4100";
 
   const fetchShipments = () => {
     const token = localStorage.getItem("token");
     if (!token) return router.push("/");
 
-    axios.get("http://localhost:4100/api/shipments", {
+    axios.get(`${API_URL}/api/shipments`, {
       headers: { Authorization: `Bearer ${token}` }
     }).then(res => {
       setShipments(res.data.data);
@@ -27,11 +28,11 @@ export default function DriverDashboard() {
   const updateStatus = async (id: string, newStatus: string) => {
     try {
       const token = localStorage.getItem("token");
-      await axios.patch(`http://localhost:4100/api/shipments/${id}/status`, 
+      await axios.patch(`${API_URL}/api/shipments/${id}/status`, 
         { status: newStatus },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      fetchShipments(); // Refresh list after update
+      fetchShipments();
     } catch (error: any) {
       alert(error.response?.data?.error || "Failed to update status");
     }

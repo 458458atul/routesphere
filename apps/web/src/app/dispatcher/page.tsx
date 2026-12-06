@@ -13,12 +13,12 @@ export default function DispatcherDashboard() {
   const [weight, setWeight] = useState("");
   const [loading, setLoading] = useState(true);
 
-  // Assign states
   const [selectedShipment, setSelectedShipment] = useState("");
   const [selectedVehicle, setSelectedVehicle] = useState("");
   const [selectedDriver, setSelectedDriver] = useState("");
 
   const router = useRouter();
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4100";
 
   const fetchData = () => {
     const token = localStorage.getItem("token");
@@ -27,9 +27,9 @@ export default function DispatcherDashboard() {
     const headers = { Authorization: `Bearer ${token}` };
 
     Promise.all([
-      axios.get("http://localhost:4100/api/shipments", { headers }),
-      axios.get("http://localhost:4100/api/fleet/vehicles", { headers }),
-      axios.get("http://localhost:4100/api/fleet/drivers", { headers })
+      axios.get(`${API_URL}/api/shipments`, { headers }),
+      axios.get(`${API_URL}/api/fleet/vehicles`, { headers }),
+      axios.get(`${API_URL}/api/fleet/drivers`, { headers })
     ]).then(([shipRes, vehRes, drvRes]) => {
       setShipments(shipRes.data.data);
       setVehicles(vehRes.data.data);
@@ -46,7 +46,7 @@ export default function DispatcherDashboard() {
     e.preventDefault();
     try {
       const token = localStorage.getItem("token");
-      await axios.post("http://localhost:4100/api/shipments", {
+      await axios.post(`${API_URL}/api/shipments`, {
         trackingNumber, customerId, totalWeightKg: Number(weight),
         stops: [{ sequence: 1, address: "Default Origin", latitude: 19.0760, longitude: 72.8777 }]
       }, { headers: { Authorization: `Bearer ${token}` } });
@@ -64,12 +64,12 @@ export default function DispatcherDashboard() {
     if (!selectedShipment || !selectedVehicle || !selectedDriver) return;
     try {
       const token = localStorage.getItem("token");
-      await axios.patch(`http://localhost:4100/api/shipments/${selectedShipment}/assign`, 
+      await axios.patch(`${API_URL}/api/shipments/${selectedShipment}/assign`, 
         { vehicleId: selectedVehicle, driverId: selectedDriver },
         { headers: { Authorization: `Bearer ${token}` } }
       );
       alert("Shipment Assigned!");
-      fetchData(); // refresh list
+      fetchData();
     } catch (error: any) {
       alert(error.response?.data?.error || "Failed to assign");
     }
@@ -88,7 +88,6 @@ export default function DispatcherDashboard() {
       </div>
 
       <div className="grid grid-cols-2 gap-6 mb-8">
-        {/* Create Form */}
         <div className="bg-white p-6 rounded-lg shadow">
           <h2 className="text-xl font-semibold mb-4">Create Shipment</h2>
           <form onSubmit={handleCreate} className="flex flex-col gap-3">
@@ -99,7 +98,6 @@ export default function DispatcherDashboard() {
           </form>
         </div>
 
-        {/* Assign Form */}
         <div className="bg-white p-6 rounded-lg shadow">
           <h2 className="text-xl font-semibold mb-4">Assign Shipment</h2>
           <form onSubmit={handleAssign} className="flex flex-col gap-3">
@@ -129,7 +127,6 @@ export default function DispatcherDashboard() {
         </div>
       </div>
 
-      {/* Shipments List */}
       <div className="grid gap-4">
         {loading ? <p>Loading...</p> : shipments.map(s => (
           <div key={s.id} className="bg-white p-6 rounded-lg shadow flex justify-between items-center">

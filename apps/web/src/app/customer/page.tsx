@@ -6,16 +6,20 @@ import { useRouter } from "next/navigation";
 export default function CustomerDashboard() {
   const [shipments, setShipments] = useState<any[]>([]);
   const router = useRouter();
+  
+  // Ye line add ki gayi hai taaki live URL use ho
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4100";
 
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (!token) return router.push("/");
 
-    axios.get("http://localhost:4100/api/shipments", {
+    // Yahan localhost ki jagah API_URL use kiya gaya hai
+    axios.get(`${API_URL}/api/shipments`, {
       headers: { Authorization: `Bearer ${token}` }
     }).then(res => setShipments(res.data.data))
       .catch(() => router.push("/"));
-  }, [router]);
+  }, [router, API_URL]);
 
   const handleLogout = () => {
     localStorage.clear();
