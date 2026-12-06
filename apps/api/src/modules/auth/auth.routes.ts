@@ -9,10 +9,73 @@ export const authRoutes = (pool: Pool) => {
   const authService = new AuthService(pool);
   const authController = new AuthController(authService);
 
+  /**
+   * @openapi
+   * /api/auth/register:
+   *   post:
+   *     tags:
+   *       - Auth
+   *     summary: Register a new user
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             properties:
+   *               email:
+   *                 type: string
+   *               password:
+   *                 type: string
+   *               firstName:
+   *                 type: string
+   *               lastName:
+   *                 type: string
+   *               role:
+   *                 type: string
+   *     responses:
+   *       201:
+   *         description: User created successfully
+   */
   router.post('/register', authController.register);
+
+  /**
+   * @openapi
+   * /api/auth/login:
+   *   post:
+   *     tags:
+   *       - Auth
+   *     summary: Login user
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             properties:
+   *               email:
+   *                 type: string
+   *               password:
+   *                 type: string
+   *     responses:
+   *       200:
+   *         description: Login successful
+   */
   router.post('/login', authController.login);
 
-  // Protected Route (Test karne ke liye)
+  /**
+   * @openapi
+   * /api/auth/me:
+   *   get:
+   *     tags:
+   *       - Auth
+   *     summary: Get current user details
+   *     security:
+   *       - bearerAuth: []
+   *     responses:
+   *       200:
+   *         description: User details fetched
+   */
   router.get('/me', authenticate, async (req: AuthRequest, res) => {
     try {
       const query = 'SELECT id, email, first_name, last_name, role FROM users WHERE id = $1';

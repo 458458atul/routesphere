@@ -5,7 +5,9 @@ import dotenv from 'dotenv';
 import { Pool } from 'pg';
 import { authRoutes } from './modules/auth/auth.routes';
 import { shipmentRoutes } from './modules/shipments/shipment.routes';
-import { fleetRoutes } from './modules/fleet/fleet.routes'; // <-- Naya Import
+import { fleetRoutes } from './modules/fleet/fleet.routes';
+import swaggerUi from 'swagger-ui-express';
+import { swaggerSpec } from './swagger';
 
 dotenv.config();
 
@@ -29,9 +31,12 @@ app.get('/health', async (req: Request, res: Response) => {
   }
 });
 
+// Swagger UI Route
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
 app.use('/api/auth', authRoutes(pool));
 app.use('/api/shipments', shipmentRoutes(pool));
-app.use('/api/fleet', fleetRoutes(pool)); // <-- Naya Route
+app.use('/api/fleet', fleetRoutes(pool));
 
 app.listen(port, () => {
   console.log(`🚀 API Server running on port ${port}`);
