@@ -15,7 +15,10 @@ const app = express();
 const port = process.env.PORT || process.env.API_PORT || 4100;
 
 app.use(helmet());
-app.use(cors());
+app.use(cors({
+  origin: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : '*',
+  credentials: true
+}));
 app.use(express.json());
 
 const pool = new Pool({
