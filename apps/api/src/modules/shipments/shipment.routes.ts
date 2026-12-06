@@ -14,6 +14,10 @@ export const shipmentRoutes = (pool: Pool) => {
   router.post('/', shipmentController.create);
   router.get('/', shipmentController.getAll);
   router.patch('/:id/assign', shipmentController.assign);
+  
+  // NAYA CODE
+  router.patch('/:id/status', shipmentController.updateStatus);
+  router.post('/detect-delays', shipmentController.triggerDelayCheck);
 
   return router;
 };

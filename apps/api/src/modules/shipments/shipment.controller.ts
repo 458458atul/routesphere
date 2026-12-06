@@ -7,7 +7,6 @@ export class ShipmentController {
 
   create = async (req: AuthRequest, res: Response) => {
     try {
-      // Dispatcher ya Admin hi shipment bana sakte hain
       if (req.user?.role !== 'admin' && req.user?.role !== 'dispatcher') {
         return res.status(403).json({ success: false, error: 'Only dispatchers can create shipments' });
       }
@@ -40,6 +39,36 @@ export class ShipmentController {
       res.status(200).json({ success: true, data: shipment });
     } catch (error: any) {
       res.status(400).json({ success: false, error: error.message });
+    }
+  };
+
+  // NAYA CODE
+  updateStatus = async (req: AuthRequest, res: Response) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+      
+      const allowedRoles = ['admin', 'dispatcher', 'driver'];
+      if (!allowedRoles.includes(req.user!.role)) {
+        return res.status(403).json({ success: false, error: 'Unauthorized to update status' });
+      }
+
+      const shipment = await this.shipmentService.updateStatus(id as string, status, req.user!.role);
+      res.status(200).json({ success: true, data: shipment });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  };
+
+  triggerDelayCheck = async (req: AuthRequest, res: Response) => {
+    try {
+      if (req.user?.role !== 'admin') {
+        return res.status(403).json({ success: false, error: 'Admin only' });
+      }
+      const delayed = await this.shipmentService.detectDelayedShipments();
+      res.status(200).json({ success: true, data: delayed, message: `Marked ${delayed.length} shipments as delayed` });
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: error.message });
     }
   };
 }

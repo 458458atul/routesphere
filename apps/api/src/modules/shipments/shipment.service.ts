@@ -75,4 +75,47 @@ export class ShipmentService {
     const result = await this.pool.query(query, [vehicleId, driverId, shipmentId]);
     return result.rows[0];
   }
+
+  // NAYA CODE (Status & Delays)
+  async updateStatus(shipmentId: string, newStatus: string, role: string) {
+    const allowedTransitions: Record<string, string[]> = {
+      'pending': ['assigned', 'failed'],
+      'assigned': ['in_transit', 'failed'],
+      'in_transit': ['delivered', 'delayed', 'failed'],
+      'delayed': ['in_transit', 'delivered', 'failed'],
+      'delivered': [], // Final state
+      'failed': []     // Final state
+    };
+
+    const currentRes = await this.pool.query('SELECT status FROM shipments WHERE id = $1', [shipmentId]);
+    if (currentRes.rows.length === 0) throw new Error('Shipment not found');
+    
+    const currentStatus = currentRes.rows[0].status;
+
+    // Check if transition is valid
+    if (!allowedTransitions[currentStatus] || !allowedTransitions[currentStatus].includes(newStatus)) {
+      throw new Error(`Invalid status transition from ${currentStatus} to ${newStatus}`);
+    }
+
+    const query = `
+      UPDATE shipments 
+      SET status = $1, updated_at = NOW() 
+      WHERE id = $2 RETURNING *
+    `;
+    const result = await this.pool.query(query, [newStatus, shipmentId]);
+    return result.rows[0];
+  }
+
+  async detectDelayedShipments() {
+    // Agar koi shipment 'in_transit' hai aur uski updated_at 24 ghante se purani hai, toh usko delayed mark karo
+    const query = `
+      UPDATE shipments 
+      SET status = 'delayed' 
+      WHERE status = 'in_transit' 
+      AND updated_at < NOW() - INTERVAL '24 hours'
+      RETURNING id, tracking_number;
+    `;
+    const result = await this.pool.query(query);
+    return result.rows;
+  }
 }
