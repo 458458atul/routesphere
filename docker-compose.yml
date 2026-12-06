@@ -33,6 +33,56 @@ services:
       timeout: 5s
       retries: 5
 
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: routesphere-api
+    restart: unless-stopped
+    ports:
+      - "4100:4100"
+    environment:
+      - API_PORT=4100
+      - DATABASE_URL=postgresql://admin:adminpassword@db:5432/routesphere
+      - JWT_SECRET=super_secret_routesphere_key_12345_change_me_in_production
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    container_name: routesphere-web
+    restart: unless-stopped
+    ports:
+      - "3100:3100"
+    depends_on:
+      - api
+
+  route-service:
+    build:
+      context: ./apps/route-service
+      dockerfile: Dockerfile
+    container_name: routesphere-route-service
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+
+  tracking-service:
+    build:
+      context: ./apps/tracking-service
+      dockerfile: Dockerfile
+    container_name: routesphere-tracking-service
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://admin:adminpassword@db:5432/routesphere
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   redis_data:
