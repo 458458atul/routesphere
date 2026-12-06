@@ -7,18 +7,26 @@ export default function CustomerDashboard() {
   const [shipments, setShipments] = useState<any[]>([]);
   const router = useRouter();
   
-  // Ye line add ki gayi hai taaki live URL use ho
+  // Live URL ke liye environment variable
   const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4100";
 
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (!token) return router.push("/");
 
-    // Yahan localhost ki jagah API_URL use kiya gaya hai
     axios.get(`${API_URL}/api/shipments`, {
       headers: { Authorization: `Bearer ${token}` }
-    }).then(res => setShipments(res.data.data))
-      .catch(() => router.push("/"));
+    }).then(res => {
+      setShipments(res.data.data);
+    }).catch((err) => {
+      // Sirf tabhi logout karo jab token invalid ho (401 Unauthorized)
+      if (err.response?.status === 401) {
+        localStorage.clear();
+        router.push("/");
+      } else {
+        console.error("Failed to fetch shipments:", err);
+      }
+    });
   }, [router, API_URL]);
 
   const handleLogout = () => {
@@ -34,19 +42,23 @@ export default function CustomerDashboard() {
       </div>
 
       <div className="grid gap-4">
-        {shipments.length === 0 ? <p>No shipments found.</p> : shipments.map(s => (
-          <div key={s.id} className="bg-white p-6 rounded-lg shadow border-l-4 border-blue-500">
-            <div className="flex justify-between items-start">
-              <div>
-                <h2 className="text-xl font-semibold">Tracking: {s.tracking_number}</h2>
-                <p className="text-gray-500">Weight: {s.total_weight_kg} kg</p>
+        {shipments.length === 0 ? (
+          <p>No shipments found.</p>
+        ) : (
+          shipments.map(s => (
+            <div key={s.id} className="bg-white p-6 rounded-lg shadow border-l-4 border-blue-500">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h2 className="text-xl font-semibold">Tracking: {s.tracking_number}</h2>
+                  <p className="text-gray-500">Weight: {s.total_weight_kg} kg</p>
+                </div>
+                <span className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm font-semibold uppercase">
+                  {s.status}
+                </span>
               </div>
-              <span className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm font-semibold uppercase">
-                {s.status}
-              </span>
             </div>
-          </div>
-        ))}
+          ))
+        )}
       </div>
     </div>
   );
