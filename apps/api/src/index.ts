@@ -12,7 +12,7 @@ import { swaggerSpec } from './swagger';
 dotenv.config();
 
 const app = express();
-const port = process.env.API_PORT || 4100;
+const port = process.env.PORT || process.env.API_PORT || 4100;
 
 app.use(helmet());
 app.use(cors());
