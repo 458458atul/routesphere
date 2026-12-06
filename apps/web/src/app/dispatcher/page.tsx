@@ -5,26 +5,41 @@ import { useRouter } from "next/navigation";
 
 export default function DispatcherDashboard() {
   const [shipments, setShipments] = useState<any[]>([]);
+  const [vehicles, setVehicles] = useState<any[]>([]);
+  const [drivers, setDrivers] = useState<any[]>([]);
+  
   const [customerId, setCustomerId] = useState("");
   const [trackingNumber, setTrackingNumber] = useState("");
   const [weight, setWeight] = useState("");
   const [loading, setLoading] = useState(true);
+
+  // Assign states
+  const [selectedShipment, setSelectedShipment] = useState("");
+  const [selectedVehicle, setSelectedVehicle] = useState("");
+  const [selectedDriver, setSelectedDriver] = useState("");
+
   const router = useRouter();
 
-  const fetchShipments = () => {
+  const fetchData = () => {
     const token = localStorage.getItem("token");
     if (!token) return router.push("/");
 
-    axios.get("http://localhost:4100/api/shipments", {
-      headers: { Authorization: `Bearer ${token}` }
-    }).then(res => {
-      setShipments(res.data.data);
+    const headers = { Authorization: `Bearer ${token}` };
+
+    Promise.all([
+      axios.get("http://localhost:4100/api/shipments", { headers }),
+      axios.get("http://localhost:4100/api/fleet/vehicles", { headers }),
+      axios.get("http://localhost:4100/api/fleet/drivers", { headers })
+    ]).then(([shipRes, vehRes, drvRes]) => {
+      setShipments(shipRes.data.data);
+      setVehicles(vehRes.data.data);
+      setDrivers(drvRes.data.data);
       setLoading(false);
     }).catch(() => router.push("/"));
   };
 
   useEffect(() => {
-    fetchShipments();
+    fetchData();
   }, [router]);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -32,21 +47,31 @@ export default function DispatcherDashboard() {
     try {
       const token = localStorage.getItem("token");
       await axios.post("http://localhost:4100/api/shipments", {
-        trackingNumber,
-        customerId,
-        totalWeightKg: Number(weight),
-        stops: [
-          { sequence: 1, address: "Default Origin", latitude: 19.0760, longitude: 72.8777 }
-        ]
-      }, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+        trackingNumber, customerId, totalWeightKg: Number(weight),
+        stops: [{ sequence: 1, address: "Default Origin", latitude: 19.0760, longitude: 72.8777 }]
+      }, { headers: { Authorization: `Bearer ${token}` } });
       
       alert("Shipment created!");
       setTrackingNumber(""); setCustomerId(""); setWeight("");
-      fetchShipments();
+      fetchData();
     } catch (error: any) {
       alert(error.response?.data?.error || "Failed to create");
+    }
+  };
+
+  const handleAssign = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedShipment || !selectedVehicle || !selectedDriver) return;
+    try {
+      const token = localStorage.getItem("token");
+      await axios.patch(`http://localhost:4100/api/shipments/${selectedShipment}/assign`, 
+        { vehicleId: selectedVehicle, driverId: selectedDriver },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      alert("Shipment Assigned!");
+      fetchData(); // refresh list
+    } catch (error: any) {
+      alert(error.response?.data?.error || "Failed to assign");
     }
   };
 
@@ -62,24 +87,46 @@ export default function DispatcherDashboard() {
         <button onClick={handleLogout} className="bg-red-500 text-white px-4 py-2 rounded">Logout</button>
       </div>
 
-      {/* Create Form */}
-      <div className="bg-white p-6 rounded-lg shadow mb-8">
-        <h2 className="text-xl font-semibold mb-4">Create New Shipment</h2>
-        <form onSubmit={handleCreate} className="flex gap-4 items-end">
-          <div className="flex-1">
-            <label className="block text-sm font-medium mb-1">Tracking No.</label>
-            <input type="text" value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} className="w-full border p-2 rounded" required />
-          </div>
-          <div className="flex-1">
-            <label className="block text-sm font-medium mb-1">Customer ID</label>
-            <input type="text" value={customerId} onChange={e => setCustomerId(e.target.value)} className="w-full border p-2 rounded" placeholder="afc1351f..." required />
-          </div>
-          <div className="w-32">
-            <label className="block text-sm font-medium mb-1">Weight (kg)</label>
-            <input type="number" value={weight} onChange={e => setWeight(e.target.value)} className="w-full border p-2 rounded" required />
-          </div>
-          <button type="submit" className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">Create</button>
-        </form>
+      <div className="grid grid-cols-2 gap-6 mb-8">
+        {/* Create Form */}
+        <div className="bg-white p-6 rounded-lg shadow">
+          <h2 className="text-xl font-semibold mb-4">Create Shipment</h2>
+          <form onSubmit={handleCreate} className="flex flex-col gap-3">
+            <input type="text" placeholder="Tracking No." value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} className="border p-2 rounded" required />
+            <input type="text" placeholder="Customer ID" value={customerId} onChange={e => setCustomerId(e.target.value)} className="border p-2 rounded" required />
+            <input type="number" placeholder="Weight (kg)" value={weight} onChange={e => setWeight(e.target.value)} className="border p-2 rounded" required />
+            <button type="submit" className="bg-blue-600 text-white p-2 rounded">Create</button>
+          </form>
+        </div>
+
+        {/* Assign Form */}
+        <div className="bg-white p-6 rounded-lg shadow">
+          <h2 className="text-xl font-semibold mb-4">Assign Shipment</h2>
+          <form onSubmit={handleAssign} className="flex flex-col gap-3">
+            <select onChange={e => setSelectedShipment(e.target.value)} className="border p-2 rounded" required>
+              <option value="">Select Shipment</option>
+              {shipments.filter(s => s.status === 'pending').map(s => (
+                <option key={s.id} value={s.id}>{s.tracking_number}</option>
+              ))}
+            </select>
+
+            <select onChange={e => setSelectedVehicle(e.target.value)} className="border p-2 rounded" required>
+              <option value="">Select Vehicle</option>
+              {vehicles.map(v => (
+                <option key={v.id} value={v.id}>{v.license_plate} ({v.make})</option>
+              ))}
+            </select>
+
+            <select onChange={e => setSelectedDriver(e.target.value)} className="border p-2 rounded" required>
+              <option value="">Select Driver</option>
+              {drivers.map(d => (
+                <option key={d.id} value={d.id}>{d.first_name} {d.last_name}</option>
+              ))}
+            </select>
+            
+            <button type="submit" className="bg-green-600 text-white p-2 rounded">Assign</button>
+          </form>
+        </div>
       </div>
 
       {/* Shipments List */}

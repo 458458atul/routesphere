@@ -4,7 +4,8 @@ import helmet from 'helmet';
 import dotenv from 'dotenv';
 import { Pool } from 'pg';
 import { authRoutes } from './modules/auth/auth.routes';
-import { shipmentRoutes } from './modules/shipments/shipment.routes'; // <-- Naya Import
+import { shipmentRoutes } from './modules/shipments/shipment.routes';
+import { fleetRoutes } from './modules/fleet/fleet.routes'; // <-- Naya Import
 
 dotenv.config();
 
@@ -29,7 +30,8 @@ app.get('/health', async (req: Request, res: Response) => {
 });
 
 app.use('/api/auth', authRoutes(pool));
-app.use('/api/shipments', shipmentRoutes(pool)); // <-- Naya Route
+app.use('/api/shipments', shipmentRoutes(pool));
+app.use('/api/fleet', fleetRoutes(pool)); // <-- Naya Route
 
 app.listen(port, () => {
   console.log(`🚀 API Server running on port ${port}`);
